@@ -23,6 +23,7 @@ Para executar uma etapa em outra sessão, carregue as definições até a penúl
 
 ## Loop de Treino
 
+- **Geração por época** — antes do treino e após cada época completa, o modelo continua “Este trabalho tem como objetivo” com até 100 tokens por decodificação gulosa. O notebook exibe o texto abaixo das métricas e salva `geracoes_por_epoca.csv` em cada rodada. Ao reabrir uma rodada anterior, ele recupera os exemplos ausentes sem repetir o treino.
 - **Horizonte experimental** — 3 a 12 épocas. O warmup linear e o decaimento cosseno usam o teto de 12 desde o primeiro passo.
 - **Parada** — cinco validações por época. Após a terceira época, três avaliações consecutivas sem queda acumulada de pelo menos 0,001 em relação à última melhora significativa encerram a rodada. A primeira parada possível ocorre perto da época 3,6.
 - **Seleção** — cada novo mínimo de loss após o início do treino atualiza `checkpoint_melhor.pt`, inclusive quando a redução é menor que 0,001.
