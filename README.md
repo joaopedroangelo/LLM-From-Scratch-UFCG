@@ -6,6 +6,8 @@ O [notebook da solução](atividade_solucao_121210320.ipynb) segue o [roteiro da
 - **Semana 2** — cinco estratégias de geração nos três prompts oficiais e implementação do SwiGLU.
 - **Semana 3** — treino do SwiGLU e comparação com o vanilla.
 
+As três semanas usam o mesmo limite de geração (`LIMITE_TOKENS_GERACAO = 100`). O prompt fica fora da contagem. A geração pode terminar antes se o modelo emitir o token de fim de documento.
+
 ## Executar no Colab
 
 1. Coloque `corpus_ufcg_introducoes_alunos.zip` em **Meu Drive → Colab Notebooks** e selecione uma GPU.
@@ -45,4 +47,4 @@ No experimento, a referência é o fim da época 3. Os melhores checkpoints indi
 | `metricas_por_epoca.csv` | Tokens, losses, perplexidade e BPB nas épocas completas em comum. |
 | `melhores_checkpoints.csv` | Melhor época, métricas, SHA-256, tokens consumidos e motivo da parada. |
 | `custo_por_modelo.csv` | Dispositivo, parâmetros, tokens/s, memória de pico e tempo de parede. |
-| `geracoes_por_modelo.csv` | Três prompts por modelo com o mesmo orçamento, geração gulosa e limite de 30 tokens. |
+| `geracoes_por_modelo.csv` | Três prompts por modelo com o mesmo orçamento, geração gulosa e limite de 100 tokens novos. |
