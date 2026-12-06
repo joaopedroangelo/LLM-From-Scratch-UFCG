@@ -1,50 +1,53 @@
 # GPT-2 do zero em português
 
-O [notebook da solução](atividade_solucao_121210320.ipynb) segue o [roteiro da disciplina](guide/atividade_base_original.ipynb) e a implementação de [Sebastian Raschka](guide/base-sebastian/).
-
-- **Semana 1** — BPE de 16 mil tokens, GPT-2 vanilla e métricas em `val.txt`.
-- **Semana 2** — cinco estratégias de geração nos três prompts oficiais e implementação do SwiGLU.
-- **Semana 3** — treino do SwiGLU e comparação com o vanilla.
-
-As três semanas usam o mesmo limite de geração (`LIMITE_TOKENS_GERACAO = 100`). O prompt fica fora da contagem. A geração pode terminar antes se o modelo emitir o token de fim de documento.
+O [notebook](atividade_solucao_121210320.ipynb) adapta o GPT-2 de [Sebastian Raschka](guide/base-sebastian/) ao corpus da UFCG. Compara o feed-forward original com GELU à variante SwiGLU, de largura 682, com 688 parâmetros a menos.
 
 ## Executar no Colab
 
-1. Coloque `corpus_ufcg_introducoes_alunos.zip` em **Meu Drive → Colab Notebooks** e selecione uma GPU.
-2. Confira os caminhos e os limites na seção **1. Instalação e configuração**. Os resultados ficam em `Colab Notebooks/Atividade1_UFCG`.
-3. Clique em **Executar tudo**. A última célula chama `executar_atividade()`. Repita a chamada para retomar uma sessão interrompida ou visualizar rodadas concluídas.
+1. Coloque `corpus_ufcg_introducoes_alunos.zip` em **Meu Drive → Colab Notebooks**.
+2. Abra o notebook, selecione uma GPU e clique em **Executar tudo**. Autorize o Drive.
+3. Se a sessão cair, repita a execução. O notebook reutiliza o BPE, retoma treinos interrompidos e reabre rodadas concluídas.
 
-Para executar uma etapa em outra sessão, carregue as definições até a penúltima célula e rode `instalar_dependencias()`.
+O projeto fica em `Colab Notebooks/Atividade1_UFCG`. Confira os caminhos na primeira seção. O treino contínuo começa do zero nas pastas `vanilla_continuo/` e `swiglu_continuo/`. As pastas do piloto com decaimento cosseno e teto de 12 épocas permanecem separadas. A revisão `3d62d16` contém o protocolo anterior.
 
-| Chamada | Resultado |
+## Etapas
+
+- **Semana 1** — prepare o ambiente e os dados, confira a fertilidade e a segmentação do BPE de 16 mil tokens e execute o vanilla. As chamadas ficam abaixo das definições de cada etapa.
+- **Semana 2** — o melhor vanilla completa os três prompts com temperatura, top-k, top-p, penalização por repetição e a combinação de temperatura, top-p e penalização. A seção termina com a verificação do SwiGLU.
+- **Semana 3** — treine o SwiGLU e compare os dois mínimos individuais de loss em `val.txt`. Para cada prompt, use temperatura 0,8, top-p 0,9 e penalidade 1,15, com até 100 tokens novos e semente 123. A etapa reutiliza as amostras compatíveis do vanilla.
+
+## Treinamento e retomada
+
+Os modelos usam o mesmo BPE, semente, ordem dos lotes, AdamW e FP16. O aquecimento linear dura 1,2 época. A taxa então decai com a raiz inversa do número de atualizações até o piso de 0,00004.
+
+Cada modelo faz cinco validações por época. Depois da terceira época, três avaliações consecutivas sem queda acumulada de pelo menos 0,01 na loss de validação encerram o treino. Não há teto de épocas. Reserve espaço no Drive para os checkpoints.
+
+| Arquivo por rodada | Conteúdo |
 |---|---|
-| `executar_experimento("vanilla")` | Treina ou retoma o vanilla. |
-| `executar_semana3()` | Recupera a referência vanilla, treina ou retoma o SwiGLU e compara as rodadas. |
-| `gerar_com_checkpoint("vanilla", "Este trabalho tem como objetivo")` | Gera com o checkpoint selecionado. |
-| `gerar_com_checkpoint("modificado", "Nos últimos anos,", epoca=3)` | Gera com os pesos do SwiGLU ao fim da terceira época. |
+| `checkpoint.pt` | Estado para retomada a cada 500 passos e em cada validação |
+| `checkpoint_epoca_NNN.pt` | Estado ao final de cada época completa |
+| `checkpoint_melhor.pt` | Pesos de cada novo mínimo após o início do treino, mesmo se a queda for menor que 0,01 |
+| `configuracao.json`, `metricas.csv`, `resumo.json` | Protocolo, histórico completo e resultado com SHA-256 dos pesos selecionados |
+| `curvas_*.png` | Loss de treino e validação e perplexidade |
 
-## Loop de Treino
+## Comparação
 
-- **Geração por época** — antes do treino e após cada época completa, o modelo continua “Este trabalho tem como objetivo” com até 100 tokens por decodificação gulosa. O notebook exibe o texto abaixo das métricas e salva `geracoes_por_epoca.csv` em cada rodada. Ao reabrir uma rodada anterior, ele recupera os exemplos ausentes sem repetir o treino.
-- **Horizonte experimental** — 3 a 12 épocas. O warmup linear e o decaimento cosseno usam o teto de 12 desde o primeiro passo.
-- **Parada** — cinco validações por época. Após a terceira época, três avaliações consecutivas sem queda acumulada de pelo menos 0,001 em relação à última melhora significativa encerram a rodada. A primeira parada possível ocorre perto da época 3,6.
-- **Seleção** — cada novo mínimo de loss após o início do treino atualiza `checkpoint_melhor.pt`, inclusive quando a redução é menor que 0,001.
-- **Retomada** — `checkpoint.pt` registra o progresso a cada 500 passos e a cada validação. Cada época completa também gera `checkpoint_epoca_NNN.pt`.
-
-As pastas experimentais são `semana1_vanilla_exp_3a12/` e `modificado_exp_3a12/`. Em cada uma, `metricas.csv` registra a evolução da paciência. Em `resumo.json`, `epoca` e `motivo_parada` indicam quando e por que a rodada terminou. `epoca_selecionada` e `passo_checkpoint` identificam os pesos de menor loss.
-
-### Reabrir rodadas de orçamento fixo
-
-Defina `EARLY_STOPPING = False` e escolha `NUM_EPOCAS`. O valor 2 recupera as pastas anteriores de duas épocas. Para a primeira rodada de uma época em **Meu Drive → Atividade1_UFCG**, use `NUM_EPOCAS = 1` e `PASTA_PROJETO_NO_DRIVE = "Atividade1_UFCG"`.
-
-## Comparação da semana 3
-
-No experimento, a referência é o fim da época 3. Os melhores checkpoints individuais podem refletir orçamentos diferentes. A pasta `comparacao_vanilla/` da variante reúne os resultados.
+A pasta do vanilla contém `geracoes_semana2.csv`. A pasta `comparacao/` reúne três arquivos.
 
 | Arquivo | Conteúdo |
 |---|---|
-| `curvas_validacao.png` | Loss de treino, loss de validação e perplexidade até a parada de cada modelo. |
-| `metricas_por_epoca.csv` | Tokens, losses, perplexidade e BPB nas épocas completas em comum. |
-| `melhores_checkpoints.csv` | Melhor época, métricas, SHA-256, tokens consumidos e motivo da parada. |
-| `custo_por_modelo.csv` | Dispositivo, parâmetros, tokens/s, memória de pico e tempo de parede. |
-| `geracoes_por_modelo.csv` | Três prompts por modelo com o mesmo orçamento, geração gulosa e limite de 100 tokens novos. |
+| `melhores_checkpoints.csv` | Época, passo, tokens, loss, perplexidade, BPB e SHA-256 do melhor checkpoint de cada modelo |
+| `custo_computacional.csv` | Dispositivo, parâmetros, velocidade, memória, tempo e volume total de cada rodada |
+| `geracoes.csv` | Seis continuações com parâmetros de geração e identificação dos pesos |
+
+A parada é independente. Quando os volumes de treino diferem, a comparação mede o melhor resultado observado sob a mesma política de parada. O efeito da arquitetura pode se confundir com o do volume de treino. Há uma única semente de treinamento e uma amostra por prompt e condição.
+
+Para gerar sem treinar, carregue as definições até a seção 13, pulando as chamadas de execução. Com os pesos e o tokenizador no Drive, execute em uma célula separada
+
+```python
+projeto = preparar_ambiente()
+seletor = criar_amostrador(escolher_dispositivo(), **COMBINADA[1])
+print(gerar_com_checkpoint("modificado", "Nos últimos anos,", selecionar=seletor))
+```
+
+Use um novo seletor por continuação. Para consultar uma época específica, acrescente `epoca=3` à chamada de `gerar_com_checkpoint`.
