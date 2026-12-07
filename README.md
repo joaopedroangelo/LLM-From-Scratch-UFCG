@@ -13,8 +13,8 @@ O projeto fica em `Colab Notebooks/Atividade1_UFCG`. Confira os caminhos na prim
 ## Etapas
 
 - **Semana 1** — prepare o ambiente e os dados, confira a fertilidade e a segmentação do BPE de 16 mil tokens e execute o vanilla. As chamadas ficam abaixo das definições de cada etapa.
-- **Semana 2** — o melhor vanilla completa os três prompts com temperatura, top-k, top-p, penalização por repetição e a combinação de temperatura, top-p e penalização. A seção termina com a verificação do SwiGLU.
-- **Semana 3** — treine o SwiGLU e compare os dois mínimos individuais de loss em `val.txt`. Para cada prompt, use temperatura 0,8, top-p 0,9 e penalidade 1,15, com até 100 tokens novos e semente 123. A etapa reutiliza as amostras compatíveis do vanilla.
+- **Semana 2** — o melhor vanilla completa os três prompts com temperatura, top-p e top-k. A seção termina com a verificação do SwiGLU.
+- **Semana 3** — treine o SwiGLU e compare os dois mínimos individuais de loss em `val.txt`. Para cada prompt, use temperatura 0,8 e top-p 0,9, com até 100 tokens novos e semente 123.
 
 ## Treinamento e retomada
 
@@ -46,7 +46,7 @@ Para gerar sem treinar, carregue as definições até a seção 13, pulando as c
 
 ```python
 projeto = preparar_ambiente()
-seletor = criar_amostrador(escolher_dispositivo(), **COMBINADA[1])
+seletor = criar_amostrador(escolher_dispositivo(), temperatura=0.8, top_p=0.9)
 print(gerar_com_checkpoint("modificado", "Nos últimos anos,", selecionar=seletor))
 ```
 
