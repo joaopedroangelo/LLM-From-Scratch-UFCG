@@ -1,0 +1,37 @@
+{
+  "experimento": "vanilla",
+  "pipeline": 1,
+  "scheduler": "inverse_sqrt",
+  "min_epocas": 3,
+  "validacoes_por_epoca": 5,
+  "paciencia": 3,
+  "min_delta": 0.01,
+  "modelo": {
+    "vocab_size": 16000,
+    "context_length": 256,
+    "emb_dim": 256,
+    "n_heads": 4,
+    "n_layers": 4,
+    "drop_rate": 0.1,
+    "qkv_bias": false
+  },
+  "corpus_sha256": {
+    "train.txt": "6297f3f3673d854a56594376ce33ffef1799f834292c0f99653cfcdc1a053ed9",
+    "val.txt": "2e279e918acee2790903a1c9a30ba862713a9fe624cd2fe330bd2d78bfb749af",
+    "tokenizer_16k/tokenizer.json": "05cd1d878f679dd7dd67fda7b962705fa1f73525c89b10935d835da9493f8bdf"
+  },
+  "tokenizer_sha256": "f6642c6c564951d3cb52b4cdb73071c849f2563c3bce7ad6dcc0e002d3a69447",
+  "seed": 123,
+  "lote": 32,
+  "passos_por_epoca": 3351,
+  "tokens_disponiveis_treino": 27451490,
+  "passos_warmup": 4021,
+  "lr_inicial": 3e-05,
+  "lr_pico": 0.0004,
+  "lr_minimo": 4e-05,
+  "weight_decay": 0.1,
+  "clip_grad": 1.0,
+  "precisao": "fp16",
+  "documentos_treino_limite": null,
+  "documentos_val_limite": null
+}

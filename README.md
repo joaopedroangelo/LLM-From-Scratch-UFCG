@@ -32,13 +32,22 @@ Cada modelo faz cinco validações por época. Depois da terceira época, três 
 
 ## Comparação
 
-A pasta do vanilla contém `geracoes_semana2.csv`. A pasta `comparacao/` reúne três arquivos.
+Os [registros do experimento](resultados/) reúnem os históricos de treino, as medições do tokenizador e as amostras analisadas no [relatório](relatorio/relatorio.pdf). As gerações do Vanilla por estratégia estão em [geracoes_semana2.csv](resultados/vanilla_continuo/geracoes_semana2.csv). A pasta [comparacao/](resultados/comparacao/) contém os resultados das duas arquiteturas.
 
 | Arquivo | Conteúdo |
 |---|---|
 | `melhores_checkpoints.csv` | Época, passo, tokens, loss, perplexidade, BPB e SHA-256 do melhor checkpoint de cada modelo |
 | `custo_computacional.csv` | Dispositivo, parâmetros, velocidade, memória, tempo e volume total de cada rodada |
 | `geracoes.csv` | Seis continuações com parâmetros de geração e identificação dos pesos |
+| `calame_pt.csv` | Acurácia dos dois melhores checkpoints no CALAME-PT |
+| `calame_pt_por_epoca.csv` | Acurácia por checkpoint das épocas 6 a 13 e do passo final na época 13,40 |
+
+Os melhores pesos de ambos os modelos correspondem ao passo 44.904 (época 13,40). Os hashes identificam os arquivos `checkpoint_melhor.pt` salvos no Drive.
+
+| Modelo | SHA-256 |
+|---|---|
+| Vanilla | `672ef3339e7d0f9a998004163a02fffc877166b7d6a8eca0e645091d7bc6528b` |
+| SwiGLU | `b6a4d7c19150fe1f85a4ef5d6fb5ef044d2a49e18a531f0330c4e38a29a6a957` |
 
 A parada é independente. Quando os volumes de treino diferem, a comparação mede o melhor resultado observado sob a mesma política de parada. O efeito da arquitetura pode se confundir com o do volume de treino. Há uma única semente de treinamento e uma amostra por prompt e condição.
 

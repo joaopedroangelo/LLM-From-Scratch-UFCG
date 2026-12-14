@@ -1,0 +1,176 @@
+\documentclass[12pt]{article}
+\usepackage{sbc-template}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath,booktabs,tabularx,pgfplots}
+\usepackage[hidelinks]{hyperref}
+\pgfplotsset{compat=1.18}
+\setlength{\emergencystretch}{1.5em}
+\definecolor{van}{HTML}{205686}
+\definecolor{swi}{HTML}{AA4820}
+\pgfplotsset{grafico/.style={width=.95\linewidth,height=4.1cm,axis lines=left,
+  tick label style={font=\footnotesize},label style={font=\small},ymajorgrids=true,
+  grid style={gray!23},legend style={draw=none,font=\footnotesize,fill=none},
+  legend cell align=left,legend columns=2,unbounded coords=jump,
+  /pgf/number format/use comma}}
+\title{GPT-2 em português no corpus acadêmico da UFCG\\com GELU ou SwiGLU}
+\author{João Pedro Carneiro dos Santos Angelo\inst{1}}
+\address{Universidade Federal de Campina Grande (UFCG)\\
+Campina Grande -- PB, Brasil\\Matrícula 121210320}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We trained two 11.4-million-parameter GPT-2 models from scratch on introductions to academic works from UFCG. We tested whether a SwiGLU feed-forward layer improves next-token prediction under a matched training budget. With the same tokenizer and 367.85 million training tokens per model, SwiGLU reduced validation loss from 3.7048 to 3.6864 nats per token. It also predicted 16 more target words on 2,074 CALAME-PT examples. Both models reproduced conventions of academic prose and generated semantic inconsistencies. The results support a modest advantage for SwiGLU in this single-seed experiment.
+\end{abstract}
+
+\begin{resumo}
+Treinamos do zero dois modelos GPT-2 de 11,4 milhões de parâmetros com introduções de trabalhos acadêmicos da UFCG. Investigamos se o uso de SwiGLU na camada \textit{feed-forward} melhora a previsão do próximo token sob o mesmo orçamento de treino. Com tokenizador compartilhado e 367,85 milhões de tokens por modelo, o SwiGLU reduziu a perda de validação de 3,7048 para 3,6864 nats por token. No CALAME-PT, acertou 16 palavras a mais em 2.074 exemplos. Ambos reproduziram convenções da escrita acadêmica e geraram inconsistências semânticas. A vantagem observada sustenta a hipótese nesta execução com uma semente.
+\end{resumo}
+
+\section{Introdução}
+As introduções dos trabalhos acadêmicos da UFCG compartilham convenções de escrita entre áreas distintas. Usamos esse corpus para investigar como muda a previsão do próximo token quando substituímos o bloco \textit{feed-forward} com GELU por um bloco com SwiGLU.
+
+A hipótese é que a modulação multiplicativa do SwiGLU reduza a entropia cruzada na validação, mantidos aproximadamente constantes o número de parâmetros e o volume de treino. Para examiná-la, treinamos um GPT-2 de referência (Vanilla) e sua variante com os mesmos dados, tokenizador e política de otimização. A perda de validação é o critério principal. A previsão de palavras fora do corpus e a leitura de continuações oferecem duas perspectivas complementares sobre o que os modelos aprenderam.
+
+\section{Fundamentação e trabalhos relacionados}
+O GPT-2 \cite{radford} estima a probabilidade do próximo token a partir do prefixo disponível. Em cada bloco Transformer, a atenção causal combina informações das posições anteriores e da posição atual. A camada \textit{feed-forward} (FFN) transforma separadamente o vetor de cada posição. Seguimos a implementação didática de \cite{raschka}, com normalização antes dos sub-blocos, conexões residuais e embeddings posicionais aprendidos.
+
+No Vanilla, o FFN expande um vetor de 256 para 1.024 componentes, aplica GELU e retorna à largura original. A GELU pondera cada ativação em função do seu próprio valor \cite{gelu}. Nas variantes GLU estudadas por \cite{shazeer}, uma segunda projeção da entrada controla, componente a componente, quanto da primeira projeção chega à saída. Para uma entrada $x$, o SwiGLU implementado calcula
+\[
+   \mathrm{FFN}(x)=W_o\!\left[\mathrm{SiLU}(W_gx+b_g)
+                       \odot(W_ux+b_u)\right]+b_o ,
+   \qquad \mathrm{SiLU}(z)=z\,\sigma(z).
+\]
+Escolhemos essa modificação porque ela atua em um componente bem delimitado e porque Shazeer observou ganhos de perplexidade com FFNs controlados por portas em um Transformer de outra escala. A projeção adicional tem custo. Reduzimos a largura interna para 682, aproximando o número de pesos das três projeções ao das duas projeções do Vanilla. Com os vieses, a diferença é de 172 parâmetros por FFN e de apenas 688 no modelo inteiro (0,006\%).
+
+\section{Metodologia}
+\subsection{Corpus, tokenização e modelos}
+Usamos as partições fornecidas pela disciplina, com 20.722 documentos de treino e 1.152 de validação, estratificados por centro. Treinamos um BPE em nível de byte com vocabulário de 16.000 tokens exclusivamente no treino. O BPE aprende a combinar unidades frequentes em subpalavras \cite{bpe}. Um marcador especial separa os documentos. Cada janela de 256 tokens fornece entradas e alvos deslocados de uma posição. Na validação, conservamos a última janela parcial e ignoramos o preenchimento no cálculo da perda.
+
+Os dois modelos têm quatro blocos, quatro cabeças de atenção, embeddings de dimensão 256 e dropout de 0,1. Usamos o mesmo BPE e a mesma ordem de lotes, com semente 123. Cada passo processa 32 sequências, ou 8.192 tokens. Uma época de 3.351 passos corresponde a 27.451.392 tokens processados. Treinamos no Colab, em Tesla T4, com FP16, ajuste dinâmico de escala e AdamW \cite{adamw}. Aplicamos decaimento de pesos de 0,1 às matrizes e limitamos a norma do gradiente a 1,0 após o aquecimento.
+
+\subsection{Taxa de aprendizado, parada e seleção dos pesos}
+No piloto, as duas arquiteturas chegaram ao teto de 12 épocas ainda com melhora na validação. Fixar novamente esse teto poderia encerrar uma rodada em progresso. Adotamos, então, parada antecipada independente, orientada pela perda em documentos reservados. Um ciclo de decaimento cosseno precisa de uma duração $H$ para definir quando a taxa atingirá seu mínimo \cite{sgdr}. Seria possível escolher um $H$ arbitrário ou reiniciar ciclos, mas isso introduziria uma escala temporal adicional em um experimento cuja duração seria decidida pela validação.
+
+Adotamos o aquecimento linear seguido de decaimento proporcional a $t^{-1/2}$, conforme a seção 5.3 de \textit{Attention Is All You Need} \cite{vaswani}. Adaptamos os valores inicial, máximo e mínimo à nossa configuração. Para $t$ atualizações efetivas do otimizador e $w=4\,021$ passos de aquecimento (cerca de 1,2 épocas), a taxa sobe linearmente de $3{\times}10^{-5}$ a $4{\times}10^{-4}$. A partir de $w$, usamos
+\[
+      \eta(t)=\max\!\left(4{\times}10^{-5},\
+                  4{\times}10^{-4}\sqrt{w/t}\right).
+\]
+Assim, cada atualização tem uma taxa definida mesmo que o treino prossiga por mais uma época. O piso é uma adaptação do projeto. O cronograma avança apenas quando há atualização dos pesos.
+
+Avaliamos toda a validação cinco vezes por época. Durante as três primeiras épocas, a referência acompanha a menor perda e a paciência permanece zerada. Depois, uma queda acumulada de pelo menos 0,01 nat por token atualiza a referência e zera o contador. Três avaliações consecutivas sem atingir esse ganho encerram o treino. O limiar equivale a cerca de 1\% de redução na perplexidade e evita prolongar a execução por pequenas oscilações. Separadamente, salvamos os pesos de todo novo mínimo de validação, inclusive quando a melhora é insuficiente para zerar a paciência.
+
+\subsection{Critérios de avaliação}
+Medimos a entropia cruzada média $\mathcal L$ nos alvos válidos e a perplexidade $\exp(\mathcal L)$. O BPB divide a soma das perdas dos alvos de texto, em nats, pelo número de bytes UTF-8 desses alvos e por $\ln 2$. O marcador de fim de documento participa da perda por token e é excluído do BPB. Registramos também o tempo de parede acumulado, a velocidade durante o treino e o pico de memória alocada pelo PyTorch.
+
+Como avaliação externa, usamos o CALAME-PT \cite{gloria}. Cada modelo recebe um contexto e gera até oito novos tokens por escolha gulosa. Decodificamos a primeira palavra da continuação e a comparamos com o alvo, ignorando caixa e pontuação nas extremidades. Dos 2.076 registros, excluímos um alvo vazio e um composto por duas palavras. Os mesmos 2.074 exemplos foram avaliados nas épocas completas 6 a 13 e no melhor checkpoint de validação. Uma continuação vazia conta como erro.
+
+\section{Resultados e discussão}
+\subsection{Tokenização e convergência}
+No treino, os BPEs próprio e de referência produziram 27.430.769 tokens de texto para 19.992.559 palavras, com fertilidade de 1,372 token por palavra. A fertilidade exclui os marcadores de fim de documento. No treino, acrescentamos um marcador por documento e contamos os alvos dos lotes completos, totalizando 27.451.392 por época. O tokenizador original do GPT-2 produziu 48.476.254 tokens (2,425 por palavra). Por exemplo, \textit{desenvolveram} ocupou dois tokens no BPE próprio (\textit{desenvol} e \textit{veram}) e cinco no original. Já \textit{ação} ocupou um token nos BPEs próprio e de referência e três no GPT-2 original. Os três dividiram \textit{dá-lo} nas mesmas quatro unidades (d, á, hífen e lo). Para uma janela de tamanho fixo, a menor fragmentação permite representar mais palavras do corpus.
+
+Ao fim da primeira época, a perda de validação já havia caído de 9,86 para 5,12 no Vanilla e para 5,04 no SwiGLU. As curvas depois se aproximaram (Figura~\ref{fig:loss}). O SwiGLU alcançou menor perda nas 67 avaliações posteriores ao passo inicial. Esses pontos sucessivos pertencem às mesmas duas trajetórias de treino.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{.52\linewidth}\centering
+\begin{tikzpicture}
+\begin{axis}[grafico,width=\linewidth,height=5.25cm,xlabel={Época},ylabel={Perda (nats/token)},xmin=0,xmax=13.5,xtick={0,3,6,9,12},ymin=3.4,ymax=10.2,ytick={4,6,8,10},legend pos=north east,legend columns=1,legend style={font=\scriptsize,draw=none,fill=white}]
+\addplot[van,thick] table[x=epoca,y=valida_v]{figuras/curvas.dat};\addlegendentry{Validação Vanilla}
+\addplot[swi,thick,dashed] table[x=epoca,y=valida_s]{figuras/curvas.dat};\addlegendentry{Validação SwiGLU}
+\addplot[van,densely dotted] table[x=epoca,y=treino_v]{figuras/curvas.dat};\addlegendentry{Treino Vanilla}
+\addplot[swi,dash dot] table[x=epoca,y=treino_s]{figuras/curvas.dat};\addlegendentry{Treino SwiGLU}
+\end{axis}
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[t]{.46\linewidth}\centering
+\begin{tikzpicture}
+\begin{axis}[grafico,width=.92\linewidth,height=5.25cm,scaled y ticks=false,yticklabel style={/pgf/number format/fixed},xlabel={Época},ylabel={Diferença (nats/token)},xmin=0,xmax=13.5,xtick={0,3,6,9,12},ymin=0,ymax=.15,ytick={0,.05,.1,.15}]
+\addplot[black!72,thick,restrict x to domain=.01:14] table[x=epoca,y=diferenca]{figuras/curvas.dat};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\caption{À esquerda, perda por token durante o treinamento. Cada ponto de treino resume os lotes desde a última avaliação. À direita, diferença de perda de validação (Vanilla menos SwiGLU). Valores positivos favorecem o SwiGLU.}\label{fig:loss}
+\end{figure}
+
+Os dois modelos encerraram o treinamento no passo 44.904, na época 13,40, com 367.853.568 tokens processados por arquitetura. O último ponto foi também o de menor perda para ambos. Desde a atualização da referência na época 12,80, a perda caiu de 3,7107 para 3,7048 no Vanilla e de 3,6926 para 3,6864 no SwiGLU. Ambos melhoraram, mas as duas quedas ficaram abaixo de 0,01 ao longo das três avaliações seguintes. O critério de parada identifica ganhos pequenos sob a política escolhida. A curva ainda admite melhora com treino adicional.
+
+\begin{table}[htbp]
+\centering
+\caption{Validação nos melhores checkpoints e custo das rodadas na Tesla T4.}\label{tab:central}
+\begin{tabular}{lrr}\toprule
+Medida & Vanilla (GELU) & SwiGLU\\ \midrule
+Perda de validação (nats/token) & 3,7048 & \textbf{3,6864}\\
+Perplexidade de validação & 40,64 & \textbf{39,90}\\
+BPB de validação & 1,0683 & \textbf{1,0629}\\ \midrule
+Parâmetros totais e ativos por token$^{*}$ & 11.414.016 & 11.413.328\\
+Velocidade de treino (tokens/s) & 80.711 & 101.184\\
+Memória de pico (MiB) & 2.516,9 & 2.280,8\\
+Tempo de parede (min) & 86,4 & 69,7\\ \bottomrule
+\end{tabular}\\[2pt]
+{\footnotesize $^{*}$Contagem do modelo denso, incluindo as matrizes de embeddings.}
+\end{table}
+
+A diferença final de 0,0185 nat/token corresponde a uma redução de 1,83\% na perplexidade (Tabela~\ref{tab:central}). Nesta rodada, a variante processou mais tokens por segundo e terminou 16,7 minutos antes. Embora o tipo de GPU seja o mesmo, uma execução por modelo no Colab é insuficiente para atribuir a diferença de velocidade exclusivamente ao FFN.
+
+\subsection{Previsão de palavras fora do corpus}
+Na época 6, Vanilla e SwiGLU acertaram, respectivamente, 184 e 191 palavras no CALAME-PT. Nos pesos selecionados, chegaram a 241 (11,62\%) e 257 (12,39\%), diferença de 16 acertos ou 0,77 ponto percentual. O SwiGLU ficou à frente em oito das nove medições. Na época 12, o Vanilla acertou uma palavra a mais (242 contra 241). A Figura~\ref{fig:calame} mostra que a acurácia externa pode oscilar mesmo enquanto a perda de validação diminui.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[grafico,width=.81\linewidth,height=4.5cm,xlabel={Época do checkpoint},ylabel={Acurácia (\%)},xmin=5.8,xmax=13.7,ymin=8.4,ymax=12.8,xtick={6,7,8,9,10,11,12,13.4},xticklabels={6,7,8,9,10,11,12,{13,4}},ytick={9,10,11,12},legend pos=north west]
+\addplot[van,thick,mark=*,mark size=1.8pt] table[x=epoca,y=vanilla]{figuras/calame.dat};\addlegendentry{Vanilla}
+\addplot[swi,thick,dashed,mark=square*,mark size=1.8pt] table[x=epoca,y=swiglu]{figuras/calame.dat};\addlegendentry{SwiGLU}
+\end{axis}
+\end{tikzpicture}
+\caption{Acurácia no CALAME-PT nos nove checkpoints avaliados. Os dois últimos pontos correspondem ao fim da época 13 e à seleção por validação na época 13,40.}\label{fig:calame}
+\end{figure}
+
+\subsection{Qualidade das continuações}
+No Vanilla, variar apenas a estratégia de amostragem mudou tanto o assunto quanto os erros de cada continuação (Tabela~\ref{tab:amostragem}). Com penalização de repetição isolada de 1,10 \cite{ctrl}, o modelo chegou a descrever a Paraíba como disciplina obrigatória.
+
+\begin{table}[H]
+\centering
+\caption{Continuações do Vanilla por estratégia isolada. As células resumem uma geração por condição, com semente 123 e até 100 tokens novos.}\label{tab:amostragem}
+\small
+\begin{tabularx}{\linewidth}{@{}*{4}{>{\raggedright\arraybackslash}X}@{}}
+\toprule
+Prompt & Temperatura 0,7 & Top-$p$ (0,9) & Top-$k$ (50)\\ \midrule
+Nos últimos anos, & Liga gestão de custos à qualidade da água. & Associa a Paraíba ao crescimento regional. & Passa de estudantes de Odontologia a problemas de Biologia.\\[3pt]
+Este trabalho tem como objetivo & Propõe avaliar a similaridade de um codificador. & Mistura geolocalização e concreto armado. & Repete a palavra \textit{atividade} ao tratar do setor imobiliário.\\[3pt]
+No contexto brasileiro, & Propõe uma rede de distribuição de água. & Discute a economia da Paraíba entre 2010 e 2018. & Situa a Paraíba no Rio Grande do Norte.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Na comparação entre arquiteturas, usamos temperatura de 0,6, top-$p$ de 0,9 \cite{nucleus} e penalização de 1,10 sobre os tokens já gerados, com top-$k$ desativado. A penalização havia atenuado ciclos de repetição em parte das amostras exploratórias. Mantivemos a semente e o limite de geração da Tabela~\ref{tab:amostragem}.
+
+Para \textit{Este trabalho tem como objetivo}, ambos começaram com \textit{geral avaliar}. O Vanilla passou de trocas gasosas em animais para tecnologias de secagem. O SwiGLU descreveu a estrutura dos capítulos, mas repetiu \textit{sistemas de comunicação entre os sistemas de comunicação e comunicação}. Para \textit{Nos últimos anos,} o Vanilla atribuiu às energias renováveis o intuito de aumentar emissões. O SwiGLU anunciou cinco capítulos antes de mudar para formação docente.
+
+Para \textit{No contexto brasileiro,} o Vanilla escreveu \textit{a Paraíba está localizada no estado da Paraíba} e o SwiGLU descreveu \textit{uma área de 4.097.840 habitantes}. Ambos reproduziram convenções da escrita acadêmica mesmo em passagens com erros conceituais.
+
+\section{Conclusão}
+Com 688 parâmetros a menos, o SwiGLU reduziu a perda de validação em 0,0185 nat/token. A parada independente selecionou o mesmo passo para os dois modelos, permitindo comparar a mesma exposição aos dados. O resultado sustenta a hipótese nesta rodada, e a acurácia final do CALAME-PT também favoreceu o SwiGLU.
+
+Uma única semente limita a estimativa da variabilidade do ganho. O corpus reúne introduções acadêmicas, e o CALAME-PT admite uma única palavra de referência, mesmo quando há outras continuações plausíveis. Os três prompts revelaram erros nos dois modelos e oferecem cobertura insuficiente para estabelecer superioridade em geração de texto.
+
+Os históricos, as métricas e as gerações completas estão na pasta \href{https://github.com/joaopedroangelo/LLM-From-Scratch-UFCG/tree/main/resultados}{\texttt{resultados/} do repositório}. Ferramentas de IA auxiliaram na implementação e revisão do código, na análise dos registros e na redação do relatório.
+
+\begin{thebibliography}{}
+\bibitem[Hendrycks e Gimpel 2016]{gelu} Hendrycks, D. e Gimpel, K. (2016). \href{https://arxiv.org/abs/1606.08415}{Gaussian Error Linear Units (GELUs)}. arXiv:1606.08415.
+\bibitem[Holtzman et al. 2020]{nucleus} Holtzman, A., Buys, J., Du, L., Forbes, M. e Choi, Y. (2020). \href{https://arxiv.org/abs/1904.09751}{The Curious Case of Neural Text Degeneration}. ICLR.
+\bibitem[Keskar et al. 2019]{ctrl} Keskar, N. S. et al. (2019). \href{https://arxiv.org/abs/1909.05858}{CTRL: A Conditional Transformer Language Model for Controllable Generation}. arXiv:1909.05858.
+\bibitem[Lopes et al. 2024]{gloria} Lopes, R., Magalhães, J. e Semedo, D. (2024). \href{https://aclanthology.org/2024.propor-1.45/}{GlórIA: A Generative and Open Large Language Model for Portuguese}. PROPOR, p.~441--453.
+\bibitem[Loshchilov e Hutter 2017]{sgdr} Loshchilov, I. e Hutter, F. (2017). \href{https://arxiv.org/abs/1608.03983}{SGDR: Stochastic Gradient Descent with Warm Restarts}. ICLR.
+\bibitem[Loshchilov e Hutter 2019]{adamw} Loshchilov, I. e Hutter, F. (2019). \href{https://arxiv.org/abs/1711.05101}{Decoupled Weight Decay Regularization}. ICLR.
+\bibitem[Radford et al. 2019]{radford} Radford, A. et al. (2019). \href{https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf}{Language Models are Unsupervised Multitask Learners}. OpenAI.
+\bibitem[Raschka 2024]{raschka} Raschka, S. (2024). \href{https://www.manning.com/books/build-a-large-language-model-from-scratch}{Build a Large Language Model (From Scratch)}. Manning.
+\bibitem[Sennrich et al. 2016]{bpe} Sennrich, R., Haddow, B. e Birch, A. (2016). \href{https://aclanthology.org/P16-1162/}{Neural Machine Translation of Rare Words with Subword Units}. ACL.
+\bibitem[Shazeer 2020]{shazeer} Shazeer, N. (2020). \href{https://arxiv.org/abs/2002.05202}{GLU Variants Improve Transformer}. arXiv:2002.05202.
+\bibitem[Vaswani et al. 2017]{vaswani} Vaswani, A. et al. (2017). \href{https://arxiv.org/abs/1706.03762}{Attention Is All You Need}. NeurIPS.
+\end{thebibliography}
+\end{document}

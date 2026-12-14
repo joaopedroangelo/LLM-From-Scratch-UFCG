@@ -1,0 +1,7 @@
+palavra,bpe_proprio_tokens,bpe_referencia_tokens,gpt2_pedacos_bytes
+ação,['aÃ§Ã£o'],['aÃ§Ã£o'],"[""b'a'"", ""b'\\xc3\\xa7'"", ""b'\\xc3\\xa3o'""]"
+informações,"['in', 'formaÃ§Ãµes']","['in', 'formaÃ§Ãµes']","[""b'in'"", ""b'form'"", ""b'a'"", ""b'\\xc3\\xa7'"", ""b'\\xc3'"", ""b'\\xb5'"", ""b'es'""]"
+dá-lo,"['d', 'Ã¡', '-', 'lo']","['d', 'Ã¡', '-', 'lo']","[""b'd'"", ""b'\\xc3\\xa1'"", ""b'-'"", ""b'lo'""]"
+analisá-lo,"['an', 'alis', 'Ã¡', '-', 'lo']","['an', 'alis', 'Ã¡', '-', 'lo']","[""b'an'"", ""b'alis'"", ""b'\\xc3\\xa1'"", ""b'-'"", ""b'lo'""]"
+desenvolveram,"['desenvol', 'veram']","['desenvol', 'veram']","[""b'des'"", ""b'en'"", ""b'vol'"", ""b'ver'"", ""b'am'""]"
+compreenderíamos,"['comp', 're', 'ender', 'ÃŃamos']","['comp', 're', 'ender', 'ÃŃamos']","[""b'com'"", ""b'pre'"", ""b'ender'"", ""b'\\xc3\\xad'"", ""b'am'"", ""b'os'""]"
