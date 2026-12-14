@@ -44,10 +44,10 @@ Os [registros do experimento](resultados/) reúnem os históricos de treino, as 
 
 Os melhores pesos de ambos os modelos correspondem ao passo 44.904 (época 13,40). Os hashes identificam os arquivos `checkpoint_melhor.pt` salvos no Drive.
 
-| Modelo | SHA-256 |
+| Checkpoint no Drive | SHA-256 |
 |---|---|
-| Vanilla | `672ef3339e7d0f9a998004163a02fffc877166b7d6a8eca0e645091d7bc6528b` |
-| SwiGLU | `b6a4d7c19150fe1f85a4ef5d6fb5ef044d2a49e18a531f0330c4e38a29a6a957` |
+| [Vanilla](https://drive.google.com/file/d/1ENfqeMwK2OWkryVtGU02CJyzQE-qk0fJ/view?usp=sharing) | `672ef3339e7d0f9a998004163a02fffc877166b7d6a8eca0e645091d7bc6528b` |
+| [SwiGLU](https://drive.google.com/file/d/1-GNCvmawh4hNdMOOWZb2WoAn_NL8rKFa/view?usp=sharing) | `b6a4d7c19150fe1f85a4ef5d6fb5ef044d2a49e18a531f0330c4e38a29a6a957` |
 
 A parada é independente. Quando os volumes de treino diferem, a comparação mede o melhor resultado observado sob a mesma política de parada. O efeito da arquitetura pode se confundir com o do volume de treino. Há uma única semente de treinamento e uma amostra por prompt e condição.
 
