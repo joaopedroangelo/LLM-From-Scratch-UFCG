@@ -117,7 +117,7 @@ Tempo de parede (min) & 86,4 & 69,7\\ \bottomrule
 A diferença final de 0,0185 nat/token corresponde a uma redução de 1,83\% na perplexidade (Tabela~\ref{tab:central}). Nesta rodada, a variante processou mais tokens por segundo e terminou 16,7 minutos antes. Embora o tipo de GPU seja o mesmo, uma execução por modelo no Colab é insuficiente para atribuir a diferença de velocidade exclusivamente ao FFN.
 
 \subsection{Previsão de palavras fora do corpus}
-Na época 6, Vanilla e SwiGLU acertaram, respectivamente, 184 e 191 palavras no CALAME-PT. Nos pesos selecionados, chegaram a 241 (11,62\%) e 257 (12,39\%), diferença de 16 acertos ou 0,77 ponto percentual. O SwiGLU ficou à frente em oito das nove medições. Na época 12, o Vanilla acertou uma palavra a mais (242 contra 241). A Figura~\ref{fig:calame} mostra que a acurácia externa pode oscilar mesmo enquanto a perda de validação diminui.
+Da época 6 à 13,40, o Vanilla passou de 184 para 241 acertos no CALAME-PT, e o SwiGLU, de 191 para 257. Os ganhos de 57 e 66 palavras superaram a diferença final de 16 acertos entre arquiteturas. O SwiGLU ficou à frente em oito das nove medições. Na época 12, o Vanilla acertou uma palavra a mais (242 contra 241). A acurácia externa oscilou mesmo com a tendência de queda da perda de validação (Figura~\ref{fig:calame}).
 
 \begin{figure}[H]
 \centering
@@ -151,12 +151,12 @@ Na comparação entre arquiteturas, a configuração comum combina temperatura d
 
 Para \textit{Este trabalho tem como objetivo}, ambos começaram com \textit{geral avaliar}. O Vanilla passou de trocas gasosas em animais para tecnologias de secagem. O SwiGLU descreveu a estrutura dos capítulos, mas repetiu \textit{sistemas de comunicação entre os sistemas de comunicação e comunicação}. Para \textit{Nos últimos anos,} o Vanilla atribuiu às energias renováveis o intuito de aumentar emissões. O SwiGLU anunciou cinco capítulos antes de mudar para formação docente.
 
-Para \textit{No contexto brasileiro,} o Vanilla escreveu \textit{a Paraíba está localizada no estado da Paraíba} e o SwiGLU descreveu \textit{uma área de 4.097.840 habitantes}. Ambos reproduziram convenções da escrita acadêmica mesmo em passagens com erros conceituais.
-
 \section{Conclusão}
-Com 688 parâmetros a menos, o SwiGLU reduziu a perda de validação em 0,0185 nat/token. A parada independente selecionou o mesmo passo para os dois modelos, permitindo comparar a mesma exposição aos dados. O resultado sustenta a hipótese nesta rodada, e a acurácia final do CALAME-PT também favoreceu o SwiGLU.
+Com 688 parâmetros a menos, o SwiGLU obteve menor perda de validação nas 67 avaliações após o passo inicial. A parada independente levou ambas as arquiteturas ao melhor checkpoint na época 13,40, com 367,85 milhões de tokens por modelo. Sob essa mesma exposição, a perda foi de 3,7048 com GELU e 3,6864 com SwiGLU, e a perplexidade passou de 40,64 para 39,90. A hipótese de vantagem do SwiGLU recebeu suporte nesta execução. Uma única semente limita a generalização desse ganho modesto.
 
-Uma única semente limita a estimativa da variabilidade do ganho. O corpus reúne introduções acadêmicas, e o CALAME-PT admite uma única palavra de referência, mesmo quando há outras continuações plausíveis. Os três prompts revelaram erros nos dois modelos e oferecem cobertura insuficiente para estabelecer superioridade em geração de texto.
+O avanço também apareceu fora do corpus. Entre as épocas 6 e 13,40, a acurácia subiu de 8,87\% para 11,62\% no Vanilla e de 9,21\% para 12,39\% no SwiGLU. Em ambos, o ganho ao longo do treino superou a vantagem final do SwiGLU, de 0,77 ponto percentual. A tarefa permanece difícil para os dois modelos, e a exigência de correspondência com uma única palavra de referência também penaliza alternativas plausíveis.
+
+Nas continuações livres, ambos reproduziram objetivos de pesquisa e divisões em capítulos. O prompt \textit{No contexto brasileiro,} expôs um limite dessa fluência. O Vanilla situou a Paraíba no próprio estado, e o SwiGLU descreveu \textit{uma área de 4.097.840 habitantes}. A vantagem na previsão de tokens e palavras coexistiu com falhas de sentido nas duas arquiteturas. Nos três prompts, a evidência é insuficiente para atribuir ao SwiGLU maior coerência ao longo de um parágrafo.
 
 Os históricos, as métricas e as gerações completas estão na pasta \href{https://github.com/joaopedroangelo/LLM-From-Scratch-UFCG/tree/main/resultados}{\texttt{resultados/} do repositório}. Ferramentas de IA auxiliaram na implementação e revisão do código, na análise dos registros e na redação do relatório.
 
