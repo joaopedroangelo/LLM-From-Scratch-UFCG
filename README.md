@@ -12,3 +12,5 @@ Com a mesma semente e 367.853.568 tokens de treino por modelo, a perda de valida
 |---|---|
 | [Vanilla](https://drive.google.com/file/d/1ENfqeMwK2OWkryVtGU02CJyzQE-qk0fJ/view?usp=sharing) | `672ef3339e7d0f9a998004163a02fffc877166b7d6a8eca0e645091d7bc6528b` |
 | [SwiGLU](https://drive.google.com/file/d/1-GNCvmawh4hNdMOOWZb2WoAn_NL8rKFa/view?usp=sharing) | `b6a4d7c19150fe1f85a4ef5d6fb5ef044d2a49e18a531f0330c4e38a29a6a957` |
+
+> O Codex auxiliou na geração e revisão do código, na análise dos resultados e na redação do artigo.
